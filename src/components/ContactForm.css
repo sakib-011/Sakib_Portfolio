@@ -300,6 +300,10 @@ a.info-value:hover {
   margin-bottom: 1.5rem;
 }
 
+.submit-success .form-submit-btn {
+  align-self: center;
+}
+
 /* Form Action */
 .form-actions-absolute-center {
   display: flex;
@@ -417,4 +421,24 @@ a.info-value:hover {
     font-size: 3.5rem;
     opacity: 0.01; /* Make it even subtler on small screens to reduce clutter */
   }
+}
+
+[data-theme='light'] .contact-section .glass-morphism {
+  background: rgba(255, 255, 255, 0.88);
+  border-color: rgba(15, 23, 42, 0.12);
+  box-shadow: 0 20px 40px rgba(15, 23, 42, 0.12);
+}
+
+[data-theme='light'] .contact-section .glass-item {
+  background: #f8fafc;
+  border-color: rgba(15, 23, 42, 0.08);
+}
+
+[data-theme='light'] .contact-section .glass-item:hover {
+  background: #ffffff;
+}
+
+[data-theme='light'] .contact-section .welcome-glass-card {
+  background: rgba(255, 255, 255, 0.78);
+  border-color: rgba(15, 23, 42, 0.1);
 }

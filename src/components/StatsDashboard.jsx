@@ -2,106 +2,96 @@ import React, { useState, useEffect } from 'react';
 
 // Fallback Anime Avatar (Goku Ultra Instinct)
 const GOKU_FALLBACK = "https://encrypted-tbn3.gstatic.com/licensed-image?q=tbn:ANd9GcT6JuIpZuPR0MlkSuM6ftmcCbHrMMtBQIXT1GrU6sYPhk_hW5KmRfN0G43jKDkDssiTXoDkmQNvHMR8xgs";
-
-const FALLBACK_REPOS = [
-  { name: 'Sakib_Portfolio', visibility: 'Public', language: 'JavaScript', updated_text: 'Updated 37 minutes ago', langColor: '#f1e05a', html_url: '#' },
-  { name: 'Easy_TO_LET', visibility: 'Private', language: 'HTML', updated_text: 'Updated 3 weeks ago', langColor: '#e34c26', html_url: '#' },
-  { name: 'Recon-Scanner', visibility: 'Private', language: 'Python', description: 'Recon Scanner is an automated cybersecurity tool that performs reconnaissance, endpoint discovery, technology detection, crawling, and vulnerability scanning for web targets...', updated_text: 'Updated on May 16', langColor: '#3572A5', html_url: '#' },
-  { name: 'Advance_java_Final_Project_1', visibility: 'Public', language: 'Java', updated_text: 'Updated on Feb 2', langColor: '#b07219', html_url: '#' },
-  { name: 'Advance_java_Final_project_2', visibility: 'Public', language: 'HTML', updated_text: 'Updated on Feb 2', langColor: '#e34c26', html_url: '#' },
-  { name: 'MicroService_Customer', visibility: 'Public', language: 'Java', updated_text: 'Updated on Jan 26', langColor: '#b07219', html_url: '#' }
-];
-
-const generateSparseStaticGrid = () => {
-  const grid = Array.from({ length: 7 }, () => Array(30).fill(0));
-  grid[1][5] = 1; grid[2][5] = 2; grid[2][6] = 1;
-  grid[5][10] = 3; grid[6][10] = 1;
-  grid[3][15] = 1; grid[3][16] = 2; grid[4][16] = 1;
-  grid[1][20] = 1; grid[0][25] = 2; grid[1][28] = 1;
-  grid[6][29] = 2;
-  return grid;
+const GITHUB_PROFILE_SNAPSHOT = {
+  login: 'sakib-011',
+  name: 'Sakib',
+  avatar_url: 'https://github.com/sakib-011.png',
+  bio: 'Never compare yourself to others. You are unique and your journey is your own.',
+  public_repos: 38,
+  followers: 8,
+  following: 3,
+  html_url: 'https://github.com/sakib-011'
 };
 
-const generateMockGrid = (baseCount) => {
-  const grid = [];
-  for (let row = 0; row < 7; row++) {
-    const rowCells = [];
-    for (let col = 0; col < 30; col++) {
-      rowCells.push(Math.floor(Math.random() * (baseCount + 1)));
+const createEmptyGrid = (weeks = 30) => Array.from({ length: 7 }, () => Array(weeks).fill(0));
+
+const buildActivityGrid = (counts) => {
+  const grid = createEmptyGrid();
+  const today = new Date();
+  const currentWeekStart = new Date(Date.UTC(
+    today.getUTCFullYear(),
+    today.getUTCMonth(),
+    today.getUTCDate() - today.getUTCDay()
+  ));
+
+  for (let col = 0; col < 30; col++) {
+    for (let row = 0; row < 7; row++) {
+      const date = new Date(currentWeekStart);
+      date.setUTCDate(currentWeekStart.getUTCDate() - (29 - col) * 7 + row);
+      const dateStr = date.toISOString().slice(0, 10);
+      grid[row][col] = counts[dateStr] || 0;
     }
-    grid.push(rowCells);
   }
+
   return grid;
 };
 
-const buildGitHubGridFromEvents = (events) => {
-  if (!events || events.length === 0) return generateSparseStaticGrid();
-  const counts = {};
-  events.forEach(ev => {
-    if (ev.created_at) {
-      const dateStr = ev.created_at.split('T')[0];
-      counts[dateStr] = (counts[dateStr] || 0) + 1;
+const buildGitHubGridFromContributions = (contributions) => {
+  const weeks = 53;
+  const grid = createEmptyGrid(weeks);
+  if (contributions.length === 0) return grid;
+
+  const firstDate = new Date(`${contributions[0].date}T00:00:00Z`);
+  const firstWeekStart = new Date(Date.UTC(
+    firstDate.getUTCFullYear(),
+    firstDate.getUTCMonth(),
+    firstDate.getUTCDate() - firstDate.getUTCDay()
+  ));
+
+  contributions.forEach(({ date: dateString, count }) => {
+    const date = new Date(`${dateString}T00:00:00Z`);
+    const week = Math.floor((date.getTime() - firstWeekStart.getTime()) / (7 * 24 * 60 * 60 * 1000));
+    if (week >= 0 && week < weeks) {
+      grid[date.getUTCDay()][week] = Number(count) || 0;
     }
   });
 
-  const grid = Array.from({ length: 7 }, () => Array(30).fill(0));
-  const today = new Date();
-  const currentDayOfWeek = today.getDay(); 
-  let daysAgo = 0;
-  let hasAnyData = false;
-  
-  for (let col = 29; col >= 0; col--) {
-    const startRow = (col === 29) ? currentDayOfWeek : 6;
-    for (let row = startRow; row >= 0; row--) {
-      const d = new Date();
-      d.setDate(today.getDate() - daysAgo);
-      const dateStr = d.toISOString().split('T')[0];
-      
-      const val = counts[dateStr] || 0;
-      grid[row][col] = val;
-      if (val > 0) hasAnyData = true;
-      daysAgo++;
-    }
-  }
-  return hasAnyData ? grid : generateSparseStaticGrid();
+  return grid;
 };
 
-const getLangColor = (lang) => {
-  const colors = { JavaScript: '#f1e05a', HTML: '#e34c26', Python: '#3572A5', Java: '#b07219', CSS: '#563d7c', TypeScript: '#3178c6', C: '#555555', 'C++': '#f34b7d' };
-  return colors[lang] || '#8b949e';
-};
+const buildCodeforcesGridFromSubmissions = (submissions) => {
+  const solvedByDate = {};
+  submissions.forEach(submission => {
+    if (submission.verdict !== 'OK' || !submission.problem) return;
 
-const timeAgo = (dateString) => {
-  const date = new Date(dateString);
-  const now = new Date();
-  const diffInSeconds = Math.floor((now - date) / 1000);
-  
-  if (diffInSeconds < 60) return 'Updated just now';
-  if (diffInSeconds < 3600) return `Updated ${Math.floor(diffInSeconds / 60)} minutes ago`;
-  if (diffInSeconds < 86400) return `Updated ${Math.floor(diffInSeconds / 3600)} hours ago`;
-  return `Updated on ${date.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}`;
+    const date = new Date(submission.creationTimeSeconds * 1000).toISOString().slice(0, 10);
+    const problemId = `${submission.problem.contestId || ''}-${submission.problem.index || submission.problem.name}`;
+    solvedByDate[date] ||= new Set();
+    solvedByDate[date].add(problemId);
+  });
+
+  const counts = Object.fromEntries(
+    Object.entries(solvedByDate).map(([date, solved]) => [date, solved.size])
+  );
+  return buildActivityGrid(counts);
 };
 
 export default function StatsDashboard({ isDark = true }) {
   const [ghUser, setGhUser] = useState('sakib-011');
   const [cfUser, setCfUser] = useState('sakib_001');
+  const [refreshKey, setRefreshKey] = useState(0);
   
-  const [ghLoading, setGhLoading] = useState(false);
-  const [cfLoading, setCfLoading] = useState(false);
+  const [ghLoading, setGhLoading] = useState(true);
+  const [cfLoading, setCfLoading] = useState(true);
   const [ghError, setGhError] = useState('');
   const [cfError, setCfError] = useState('');
 
-  const [ghData, setGhData] = useState({
-    login: 'sakib-011', name: 'Sakib', avatar_url: '', bio: 'Never compare yourself to others. You are unique and your journey is your own.', public_repos: 28, followers: 1, following: 1, html_url: 'https://github.com/sakib-011'
-  });
-  
-  const [ghGrid, setGhGrid] = useState(generateSparseStaticGrid());
-  const [cfGrid, setCfGrid] = useState(generateSparseStaticGrid());
-  const [ghRepos, setGhRepos] = useState(FALLBACK_REPOS);
+  const [ghData, setGhData] = useState(null);
+  const [ghGrid, setGhGrid] = useState(createEmptyGrid(53));
+  const [ghContributionTotal, setGhContributionTotal] = useState(null);
+  const [cfGrid, setCfGrid] = useState(createEmptyGrid());
 
-  const [cfData, setCfData] = useState({
-    handle: 'sakib_001', rating: 840, maxRating: 1001, rank: 'Newbie', maxRank: 'Newbie', contribution: 0, organization: 'Southeast University', avatar: '', titlePhoto: ''
-  });
+  const [cfData, setCfData] = useState(null);
 
   const theme = {
     bg: isDark ? '#0d1117' : '#f6f8fa',
@@ -123,40 +113,68 @@ export default function StatsDashboard({ isDark = true }) {
   const fetchGitHub = async (username, isActive) => {
     if (!username || !username.trim()) {
       if (isActive) {
-        setGhGrid(generateSparseStaticGrid());
-        setGhRepos(FALLBACK_REPOS);
+        setGhData(null);
+        setGhGrid(createEmptyGrid(53));
+        setGhContributionTotal(null);
+        setGhError('');
+        setGhLoading(false);
       }
       return;
     }
     setGhLoading(true);
+    setGhData(null);
+    setGhGrid(createEmptyGrid(53));
+    setGhContributionTotal(null);
     setGhError(''); 
     try {
-      const profileRes = await fetch(`https://api.github.com/users/${username}`);
-      if (!profileRes.ok) throw new Error(profileRes.status === 403 ? 'Rate Limit Exceeded' : 'User Not Found');
-      const pData = await profileRes.json();
-      if (isActive) setGhData(pData);
+      const trimmedUsername = username.trim();
+      const encodedUsername = encodeURIComponent(trimmedUsername);
+      const [profileResult, contributionsResult] = await Promise.allSettled([
+        fetch(`https://api.github.com/users/${encodedUsername}`, { cache: 'no-store' }),
+        fetch(`https://github-contributions-api.jogruber.de/v4/${encodedUsername}?y=last`, { cache: 'no-store' })
+      ]);
 
-      const eventsRes = await fetch(`https://api.github.com/users/${username}/events/public`);
-      if (eventsRes.ok && isActive) {
-        const eventsData = await eventsRes.json();
-        setGhGrid(buildGitHubGridFromEvents(eventsData));
-      } else if (isActive) {
-        setGhGrid(generateSparseStaticGrid());
+      const profileRes = profileResult.status === 'fulfilled' ? profileResult.value : null;
+      const isDefaultProfile = trimmedUsername.toLowerCase() === GITHUB_PROFILE_SNAPSHOT.login;
+      let profileData;
+      const warnings = [];
+
+      if (profileRes?.ok) {
+        profileData = await profileRes.json();
+      } else if (isDefaultProfile && (profileRes?.status === 403 || profileRes?.status === 429)) {
+        profileData = GITHUB_PROFILE_SNAPSHOT;
+        warnings.push('GitHub API rate limit reached. Showing saved profile stats.');
+      } else if (profileResult.status === 'rejected') {
+        throw profileResult.reason;
+      } else if (profileRes?.status === 403 || profileRes?.status === 429) {
+        throw new Error('Rate Limit Exceeded');
+      } else if (profileRes?.status === 404) {
+        throw new Error('User Not Found');
+      } else {
+        throw new Error(`Request failed (${profileRes?.status || 'unknown'})`);
       }
 
-      const reposRes = await fetch(`https://api.github.com/users/${username}/repos?sort=updated&per_page=6`);
-      if (reposRes.ok && isActive) {
-        const reposData = await reposRes.json();
-        const formattedRepos = reposData.map(repo => ({
-          name: repo.name, visibility: repo.private ? 'Private' : 'Public', language: repo.language || 'Markdown', description: repo.description, updated_text: timeAgo(repo.updated_at), langColor: getLangColor(repo.language), html_url: repo.html_url
-        }));
-        setGhRepos(formattedRepos.length > 0 ? formattedRepos : FALLBACK_REPOS);
+      if (isActive) {
+        setGhData(profileData);
+        const contributionsRes = contributionsResult.status === 'fulfilled'
+          ? contributionsResult.value
+          : null;
+
+        if (contributionsRes?.ok) {
+          const contributionData = await contributionsRes.json();
+          if (!Array.isArray(contributionData.contributions)) {
+            throw new Error('Public contribution data is unavailable');
+          }
+          setGhGrid(buildGitHubGridFromContributions(contributionData.contributions));
+          setGhContributionTotal(contributionData.total?.lastYear ?? null);
+        } else {
+          warnings.push('The public contribution calendar could not be loaded.');
+        }
+        setGhError(warnings.join(' '));
       }
     } catch (e) {
       if (isActive) {
         setGhError(`GitHub sync failed (${e.message}).`);
-        setGhGrid(generateSparseStaticGrid());
-        setGhRepos(FALLBACK_REPOS);
       }
     } finally {
       if (isActive) setGhLoading(false);
@@ -165,28 +183,40 @@ export default function StatsDashboard({ isDark = true }) {
 
   const fetchCodeforces = async (handle, isActive) => {
     if (!handle || !handle.trim()) {
-      if (isActive) setCfGrid(generateSparseStaticGrid());
+      if (isActive) {
+        setCfData(null);
+        setCfGrid(createEmptyGrid());
+        setCfError('');
+        setCfLoading(false);
+      }
       return;
     }
     setCfLoading(true);
+    setCfData(null);
+    setCfGrid(createEmptyGrid());
     setCfError('');
     try {
-      const response = await fetch(`https://codeforces.com/api/user.info?handles=${handle}`);
-      if (response.ok) {
-        const data = await response.json();
-        if (data.status === 'OK' && data.result && data.result[0] && isActive) {
-          setCfData(data.result[0]);
-          setCfGrid(generateMockGrid(4));
-        } else if (isActive) {
-          throw new Error('Handle not found');
-        }
-      } else {
-        throw new Error('API failed');
+      const encodedHandle = encodeURIComponent(handle.trim());
+      const [profileResponse, submissionsResponse] = await Promise.all([
+        fetch(`https://codeforces.com/api/user.info?handles=${encodedHandle}`, { cache: 'no-store' }),
+        fetch(`https://codeforces.com/api/user.status?handle=${encodedHandle}&from=1&count=1000`, { cache: 'no-store' })
+      ]);
+      if (!profileResponse.ok) throw new Error(`Profile request failed (${profileResponse.status})`);
+      const profile = await profileResponse.json();
+      if (profile.status !== 'OK' || !profile.result?.[0]) throw new Error('Handle not found');
+      if (isActive) setCfData(profile.result[0]);
+
+      if (!submissionsResponse.ok) throw new Error(`Submissions request failed (${submissionsResponse.status})`);
+      const submissions = await submissionsResponse.json();
+      if (submissions.status !== 'OK' || !Array.isArray(submissions.result)) {
+        throw new Error('Submissions could not be loaded');
+      }
+      if (isActive) {
+        setCfGrid(buildCodeforcesGridFromSubmissions(submissions.result));
       }
     } catch (e) {
       if (isActive) {
-        setCfError('Codeforces sync failed.');
-        setCfGrid(generateSparseStaticGrid());
+        setCfError(`Codeforces sync failed (${e.message}).`);
       }
     } finally {
       if (isActive) setCfLoading(false);
@@ -197,15 +227,15 @@ export default function StatsDashboard({ isDark = true }) {
     let isActive = true;
     const delayDebounceFn = setTimeout(() => { fetchGitHub(ghUser, isActive); }, 600); 
     return () => { isActive = false; clearTimeout(delayDebounceFn); };
-  }, [ghUser]);
+  }, [ghUser, refreshKey]);
 
   useEffect(() => {
     let isActive = true;
     const delayDebounceFn = setTimeout(() => { fetchCodeforces(cfUser, isActive); }, 600);
     return () => { isActive = false; clearTimeout(delayDebounceFn); };
-  }, [cfUser]);
+  }, [cfUser, refreshKey]);
 
-  const days = ['Sun', '', 'Tue', '', 'Thu', '', 'Sat'];
+  const days = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 
   const getCfRankColor = (rank) => {
     if (!rank) return theme.textMuted;
@@ -283,6 +313,14 @@ export default function StatsDashboard({ isDark = true }) {
               />
             </div>
           </div>
+          <button
+            type="button"
+            onClick={() => setRefreshKey(key => key + 1)}
+            disabled={ghLoading || cfLoading}
+            style={{ marginTop: '16px', padding: '9px 14px', borderRadius: '6px', border: `1px solid ${theme.border}`, backgroundColor: theme.inputBg, color: theme.accent, cursor: ghLoading || cfLoading ? 'wait' : 'pointer' }}
+          >
+            {ghLoading || cfLoading ? 'Syncing stats...' : 'Refresh stats'}
+          </button>
         </div>
 
         {/* Boards Grid */}
@@ -306,59 +344,69 @@ export default function StatsDashboard({ isDark = true }) {
                   </svg>
                   <h3 style={{ margin: 0, color: theme.title, fontSize: '18px' }}>GitHub Stack</h3>
                 </div>
-                <a href={ghData.html_url || `https://github.com/${ghData.login}`} target="_blank" rel="noopener noreferrer" style={{ color: theme.accent, textDecoration: 'none', fontSize: '14px', whiteSpace: 'nowrap' }}>
+                <a href={ghData?.html_url || `https://github.com/${ghUser.trim()}`} target="_blank" rel="noopener noreferrer" style={{ color: theme.accent, textDecoration: 'none', fontSize: '14px', whiteSpace: 'nowrap' }}>
                   View Profile
                 </a>
               </div>
 
-              <div className="profile-summary" style={{ display: 'flex', alignItems: 'flex-start', gap: '15px', marginBottom: '20px' }}>
-                <img 
-                  src={ghData.avatar_url || GOKU_FALLBACK} 
-                  alt={ghData.name} 
-                  style={{ width: '64px', height: '64px', borderRadius: '50%', objectFit: 'cover', flexShrink: 0 }}
-                  onError={(e) => { e.target.src = GOKU_FALLBACK; }} 
-                />
-                <div style={{ wordBreak: 'break-word' }}>
-                  <h4 style={{ margin: '0 0 4px 0', color: theme.title, fontSize: 'clamp(16px, 4vw, 18px)' }}>{ghData.name || ghData.login}</h4>
-                  <p style={{ margin: '0 0 8px 0', color: theme.textMuted, fontSize: '14px' }}>@{ghData.login}</p>
-                  <p style={{ margin: 0, fontSize: '13px', lineHeight: '1.4', color: theme.textMain }}>{ghData.bio || 'No biography available.'}</p>
-                </div>
-              </div>
-
-              <div className="profile-stats" style={{ display: 'flex', gap: '10px', justifyContent: 'space-between', borderTop: `1px solid ${theme.border}`, paddingTop: '15px' }}>
-                <div style={{ textAlign: 'center', flex: 1 }}>
-                  <div style={{ fontWeight: 'bold', color: theme.title, fontSize: '18px' }}>{ghData.public_repos || 0}</div>
-                  <div style={{ color: theme.textMuted, fontSize: '12px' }}>Repos</div>
-                </div>
-                <div style={{ textAlign: 'center', flex: 1 }}>
-                  <div style={{ fontWeight: 'bold', color: theme.title, fontSize: '18px' }}>
-                    {ghData.followers >= 1000 ? `${(ghData.followers/1000).toFixed(1)}k` : (ghData.followers || 0)}
+              {ghData ? (
+                <>
+                  <div className="profile-summary" style={{ display: 'flex', alignItems: 'flex-start', gap: '15px', marginBottom: '20px' }}>
+                    <img
+                      src={ghData.avatar_url || GOKU_FALLBACK}
+                      alt={ghData.name || ghData.login}
+                      style={{ width: '64px', height: '64px', borderRadius: '50%', objectFit: 'cover', flexShrink: 0 }}
+                      onError={(e) => { e.target.src = GOKU_FALLBACK; }}
+                    />
+                    <div style={{ wordBreak: 'break-word' }}>
+                      <h4 style={{ margin: '0 0 4px 0', color: theme.title, fontSize: 'clamp(16px, 4vw, 18px)' }}>{ghData.name || ghData.login}</h4>
+                      <p style={{ margin: '0 0 8px 0', color: theme.textMuted, fontSize: '14px' }}>@{ghData.login}</p>
+                      <p style={{ margin: 0, fontSize: '13px', lineHeight: '1.4', color: theme.textMain }}>{ghData.bio || 'No biography available.'}</p>
+                    </div>
                   </div>
-                  <div style={{ color: theme.textMuted, fontSize: '12px' }}>Followers</div>
-                </div>
-                <div style={{ textAlign: 'center', flex: 1 }}>
-                  <div style={{ fontWeight: 'bold', color: theme.title, fontSize: '18px' }}>{ghData.following || 0}</div>
-                  <div style={{ color: theme.textMuted, fontSize: '12px' }}>Following</div>
-                </div>
-              </div>
+
+                  <div className="profile-stats" style={{ display: 'flex', gap: '10px', justifyContent: 'space-between', borderTop: `1px solid ${theme.border}`, paddingTop: '15px' }}>
+                    <div style={{ textAlign: 'center', flex: 1 }}>
+                      <div style={{ fontWeight: 'bold', color: theme.title, fontSize: '18px' }}>{ghData.public_repos}</div>
+                      <div style={{ color: theme.textMuted, fontSize: '12px' }}>Repos</div>
+                    </div>
+                    <div style={{ textAlign: 'center', flex: 1 }}>
+                      <div style={{ fontWeight: 'bold', color: theme.title, fontSize: '18px' }}>
+                        {ghData.followers >= 1000 ? `${(ghData.followers/1000).toFixed(1)}k` : ghData.followers}
+                      </div>
+                      <div style={{ color: theme.textMuted, fontSize: '12px' }}>Followers</div>
+                    </div>
+                    <div style={{ textAlign: 'center', flex: 1 }}>
+                      <div style={{ fontWeight: 'bold', color: theme.title, fontSize: '18px' }}>{ghData.following}</div>
+                      <div style={{ color: theme.textMuted, fontSize: '12px' }}>Following</div>
+                    </div>
+                  </div>
+                </>
+              ) : (
+                <p style={{ color: theme.textMuted, fontSize: '14px' }}>
+                  {ghLoading ? 'Loading GitHub profile...' : 'GitHub profile data is unavailable.'}
+                </p>
+              )}
             </div>
 
             <div className="contrib-section" style={{ padding: '20px', width: '100%', boxSizing: 'border-box' }}>
-              <h4 style={{ margin: '0 0 15px 0', fontSize: '14px', color: theme.title }}>Contributions Activity</h4>
+              <h4 style={{ margin: '0 0 15px 0', fontSize: '14px', color: theme.title }}>
+                Public Contributions{ghContributionTotal != null ? ` (${ghContributionTotal} in the last year)` : ''}
+              </h4>
               
               {/* Force Full Stack To Fit Horizontally */}
               <div style={{ display: 'flex', gap: 'min(8px, 2vw)', width: '100%' }}>
                 {/* Y-Axis Days Label */}
-                <div style={{ display: 'grid', gridTemplateRows: 'repeat(7, 1fr)', gap: 'clamp(1px, 0.5vw, 3px)', color: theme.textMuted }}>
+                <div style={{ display: 'grid', gridTemplateRows: 'repeat(7, 10px)', gap: '2px', color: theme.textMuted, flexShrink: 0 }}>
                   {days.map((d, i) => (
-                    <span key={i} style={{ display: 'flex', alignItems: 'center', fontSize: 'clamp(9px, 2vw, 11px)' }}>
+                    <span key={i} style={{ display: 'flex', alignItems: 'center', fontSize: '9px' }}>
                       {d}
                     </span>
                   ))}
                 </div>
                 
                 {/* Grid Cells Wrapper - minmax(0, 1fr) strictly forces it to fit without scrolling */}
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(30, minmax(0, 1fr))', gap: 'clamp(1px, 0.5vw, 3px)', flex: 1, width: '100%' }}>
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(53, 7px)', gridTemplateRows: 'repeat(7, 10px)', gap: '2px 1px', flex: 1, minWidth: 0, width: '100%', overflowX: 'auto' }}>
                   {ghGrid.map((row, rIdx) => (
                     <React.Fragment key={rIdx}>
                       {row.map((commits, cIdx) => {
@@ -372,8 +420,9 @@ export default function StatsDashboard({ isDark = true }) {
                           <div 
                             key={`${rIdx}-${cIdx}`} 
                             style={{ 
-                              width: '100%', 
-                              aspectRatio: '1 / 1', 
+                              width: '7px',
+                              height: '7px',
+                              alignSelf: 'center',
                               backgroundColor: bg, 
                               borderRadius: '2px', 
                               gridRow: rIdx + 1, 
@@ -404,52 +453,60 @@ export default function StatsDashboard({ isDark = true }) {
                 </svg>
                 <h3 style={{ margin: 0, color: theme.title, fontSize: '18px' }}>Codeforces Stack</h3>
               </div>
-              <a href={`https://codeforces.com/profile/${cfData.handle}`} target="_blank" rel="noopener noreferrer" style={{ color: theme.accent, textDecoration: 'none', fontSize: '14px', whiteSpace: 'nowrap' }}>
+              <a href={`https://codeforces.com/profile/${cfData?.handle || cfUser.trim()}`} target="_blank" rel="noopener noreferrer" style={{ color: theme.accent, textDecoration: 'none', fontSize: '14px', whiteSpace: 'nowrap' }}>
                 View Profile
               </a>
             </div>
 
-            <div className="profile-summary" style={{ display: 'flex', alignItems: 'flex-start', gap: '15px', marginBottom: '20px', flex: '1' }}>
-              <img 
-                src={cfData.titlePhoto || cfData.avatar || GOKU_FALLBACK} 
-                alt={cfData.handle} 
-                style={{ width: '64px', height: '64px', borderRadius: '50%', objectFit: 'cover', flexShrink: 0 }}
-                onError={(e) => { e.target.src = GOKU_FALLBACK; }} 
-              />
-              <div style={{ wordBreak: 'break-word' }}>
-                <h4 style={{ margin: '0 0 4px 0', fontSize: 'clamp(16px, 4vw, 18px)', color: theme.title }}>
-                  {renderCfHandle(cfData.handle, cfData.rank)}
-                </h4>
-                <p style={{ margin: '0 0 8px 0', fontSize: '14px', fontWeight: 'bold', color: getCfRankColor(cfData.rank) }}>
-                  {cfData.rank ? cfData.rank.toUpperCase() : 'NEWBIE'}
-                </p>
-                <p style={{ margin: 0, fontSize: '13px', color: theme.textMain }}>
-                  {cfData.organization || 'Independent Competitive Programmer'}
-                </p>
-              </div>
-            </div>
+            {cfData ? (
+              <>
+                <div className="profile-summary" style={{ display: 'flex', alignItems: 'flex-start', gap: '15px', marginBottom: '20px', flex: '1' }}>
+                  <img
+                    src={cfData.titlePhoto || cfData.avatar || GOKU_FALLBACK}
+                    alt={cfData.handle}
+                    style={{ width: '64px', height: '64px', borderRadius: '50%', objectFit: 'cover', flexShrink: 0 }}
+                    onError={(e) => { e.target.src = GOKU_FALLBACK; }}
+                  />
+                  <div style={{ wordBreak: 'break-word' }}>
+                    <h4 style={{ margin: '0 0 4px 0', fontSize: 'clamp(16px, 4vw, 18px)', color: theme.title }}>
+                      {renderCfHandle(cfData.handle, cfData.rank)}
+                    </h4>
+                    <p style={{ margin: '0 0 8px 0', fontSize: '14px', fontWeight: 'bold', color: getCfRankColor(cfData.rank) }}>
+                      {cfData.rank ? cfData.rank.toUpperCase() : 'UNRATED'}
+                    </p>
+                    <p style={{ margin: 0, fontSize: '13px', color: theme.textMain }}>
+                      {cfData.organization || 'Competitive programmer'}
+                    </p>
+                  </div>
+                </div>
 
-            <div className="profile-stats" style={{ display: 'flex', gap: '10px', justifyContent: 'space-between', borderTop: `1px solid ${theme.border}`, paddingTop: '15px', marginBottom: '20px' }}>
-              <div style={{ textAlign: 'center', flex: 1 }}>
-                <div style={{ fontWeight: 'bold', fontSize: '18px', color: getCfRankColor(cfData.rank) }}>
-                  {cfData.rating || 'N/A'}
+                <div className="profile-stats" style={{ display: 'flex', gap: '10px', justifyContent: 'space-between', borderTop: `1px solid ${theme.border}`, paddingTop: '15px', marginBottom: '20px' }}>
+                  <div style={{ textAlign: 'center', flex: 1 }}>
+                    <div style={{ fontWeight: 'bold', fontSize: '18px', color: getCfRankColor(cfData.rank) }}>
+                      {cfData.rating ?? 'N/A'}
+                    </div>
+                    <div style={{ color: theme.textMuted, fontSize: '12px' }}>Rating</div>
+                  </div>
+                  <div style={{ textAlign: 'center', flex: 1 }}>
+                    <div style={{ fontWeight: 'bold', fontSize: '18px', color: getCfRankColor(cfData.maxRank) }}>
+                      {cfData.maxRating ?? 'N/A'}
+                    </div>
+                    <div style={{ color: theme.textMuted, fontSize: '12px' }}>Max Rating</div>
+                  </div>
+                  <div style={{ textAlign: 'center', flex: 1 }}>
+                    <div style={{ fontWeight: 'bold', color: theme.title, fontSize: '18px' }}>{cfData.contribution ?? 0}</div>
+                    <div style={{ color: theme.textMuted, fontSize: '12px' }}>Contribution</div>
+                  </div>
                 </div>
-                <div style={{ color: theme.textMuted, fontSize: '12px' }}>Rating</div>
-              </div>
-              <div style={{ textAlign: 'center', flex: 1 }}>
-                <div style={{ fontWeight: 'bold', fontSize: '18px', color: getCfRankColor(cfData.maxRank) }}>
-                  {cfData.maxRating || 'N/A'}
-                </div>
-                <div style={{ color: theme.textMuted, fontSize: '12px' }}>Max Rating</div>
-              </div>
-              <div style={{ textAlign: 'center', flex: 1 }}>
-                <div style={{ fontWeight: 'bold', color: theme.title, fontSize: '18px' }}>{cfData.contribution || 0}</div>
-                <div style={{ color: theme.textMuted, fontSize: '12px' }}>Contribution</div>
-              </div>
-            </div>
+              </>
+            ) : (
+              <p style={{ color: theme.textMuted, fontSize: '14px' }}>
+                {cfLoading ? 'Loading Codeforces profile...' : 'Codeforces profile data is unavailable.'}
+              </p>
+            )}
 
             <div className="contrib-section" style={{ marginBottom: '20px', width: '100%', boxSizing: 'border-box' }}>
-              <h4 style={{ margin: '0 0 15px 0', fontSize: '14px', color: theme.title }}>Submissions & Solves</h4>
+              <h4 style={{ margin: '0 0 15px 0', fontSize: '14px', color: theme.title }}>Solved Problems (Latest 1,000 Submissions)</h4>
               
               {/* Force Full Stack To Fit Horizontally */}
               <div style={{ display: 'flex', gap: 'min(8px, 2vw)', width: '100%' }}>
@@ -498,14 +555,14 @@ export default function StatsDashboard({ isDark = true }) {
             <div className="cf-rank-progress">
               <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '12px', marginBottom: '8px' }}>
                 <span style={{ color: theme.textMuted }}>Rank Tier Progress</span>
-                <span style={{ color: theme.cfYellow, fontWeight: 'bold' }}>{cfData.rating ? `${cfData.rating} pts` : '0 pts'}</span>
+                <span style={{ color: theme.cfYellow, fontWeight: 'bold' }}>{cfData?.rating != null ? `${cfData.rating} pts` : 'N/A'}</span>
               </div>
               <div style={{ width: '100%', height: '8px', backgroundColor: theme.gridEmpty, borderRadius: '4px', overflow: 'hidden' }}>
                 <div 
                   style={{ 
                     height: '100%',
-                    width: `${Math.min(100, Math.max(5, (cfData.rating || 0) / 4000 * 100))}%`,
-                    backgroundColor: getCfRankColor(cfData.rank),
+                    width: `${Math.min(100, Math.max(5, (cfData?.rating || 0) / 4000 * 100))}%`,
+                    backgroundColor: getCfRankColor(cfData?.rank),
                     transition: 'width 0.5s ease-in-out'
                   }}
                 ></div>
